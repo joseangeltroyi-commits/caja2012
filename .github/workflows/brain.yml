@@ -54,7 +54,8 @@ jobs:
           TOTAL=$(wc -l < rockyou.txt)
           CH=$(( TOTAL / 20 + 1 ))
           OFF=$(( ${{ inputs.desde }} + CH * ${{ matrix.shard }} ))
-          ./brainflayer -b ../brainflayer.blf -i rockyou.txt -k $OFF -N $CH -t ${{ inputs.tipo }} -v | tee found.txt
+          echo "TOTAL=$TOTAL CH=$CH OFF=$OFF"; ls -l rockyou.txt
+          ./brainflayer -b ../brainflayer.blf -i rockyou.txt -k $OFF -N $CH -t ${{ inputs.tipo }} -v | tee ../found.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
