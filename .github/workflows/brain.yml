@@ -18,7 +18,7 @@ jobs:
         run: |
           set -o pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential libssl-dev libgmp-dev autoconf automake libtool pkg-config
+          sudo apt-get install -y -qq build-essential libssl-dev libgmp-dev autoconf automake libtool pkg-config hashcat
           git clone --recursive https://github.com/ryancdotorg/brainflayer
           cd brainflayer
           make -j4
@@ -46,16 +46,17 @@ jobs:
         run: |
           set -o pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y -qq build-essential libssl-dev libgmp-dev autoconf automake libtool pkg-config
+          sudo apt-get install -y -qq build-essential libssl-dev libgmp-dev autoconf automake libtool pkg-config hashcat
           git clone --recursive https://github.com/ryancdotorg/brainflayer bf
           cd bf
           make -j4
           curl -sL -o rockyou.txt https://github.com/brannondorsey/naive-hashcat/releases/download/data/rockyou.txt
           TOTAL=$(wc -l < rockyou.txt)
+          sed -n "${OFF},$((OFF + CH))p" rockyou.txt > chunk.txt
           CH=$(( TOTAL / 20 + 1 ))
           OFF=$(( ${{ inputs.desde }} + CH * ${{ matrix.shard }} ))
-          echo "TOTAL=$TOTAL CH=$CH OFF=$OFF"; ls -l rockyou.txt
-          ./brainflayer -b ../brainflayer.blf -i rockyou.txt -k $OFF -N $CH -t ${{ inputs.tipo }} -v | tee ../found.txt
+          echo "TOTAL=$TOTAL CH=$CH OFF=$OFF"; ls -l rockyou.txt /usr/share/hashcat/rules/best64.rule
+          hashcat --stdout -r /usr/share/hashcat/rules/best64.rule chunk.txt | ./brainflayer -b ../brainflayer.blf -t ${{ inputs.tipo }} -v | tee ../found.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
