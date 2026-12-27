@@ -2,12 +2,12 @@ name: brain
 on:
   workflow_dispatch:
     inputs:
-      modo:
-        description: '1 = sha256, 2 = doble sha256'
+      tipo:
+        description: 'sha256 (por defecto) o sha3'
         required: true
-        default: '1'
+        default: 'sha256'
       desde:
-        description: 'offset para continuar'
+        description: 'lineas a saltar'
         default: '0'
 jobs:
   prep:
@@ -18,10 +18,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential libssl-dev libgmp-dev autoconf automake libtool pkg-config
-          git clone -q --depth 1 https://github.com/ryancdotorg/brainflayer
+          git clone --recursive https://github.com/ryancdotorg/brainflayer
           cd brainflayer
-          ./autogen.sh >/dev/null 2>&1; ./configure >/dev/null 2>&1; make -j4 >/dev/null 2>&1
-          ./bloom_add -v "$(tr -d '\r' < ../addr.txt)"
+          make -j4
+          ./hex2blf ../addr.txt brainflayer.blf
           ls -l brainflayer.blf
       - uses: actions/upload-artifact@v4
         with:
@@ -45,15 +45,14 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential libssl-dev libgmp-dev autoconf automake libtool pkg-config
-          git clone -q --depth 1 https://github.com/ryancdotorg/brainflayer bf
+          git clone --recursive https://github.com/ryancdotorg/brainflayer bf
           cd bf
-          ./autogen.sh >/dev/null 2>&1; ./configure >/dev/null 2>&1; make -j4 >/dev/null 2>&1
+          make -j4
           curl -sL -o rockyou.txt https://github.com/brannondorsey/naive-hashcat/releases/download/data/rockyou.txt
           TOTAL=$(wc -l < rockyou.txt)
           CH=$(( TOTAL / 20 + 1 ))
           OFF=$(( ${{ inputs.desde }} + CH * ${{ matrix.shard }} ))
-          sed -n "${OFF},$((OFF + CH))p" rockyou.txt > chunk.txt
-          ./brainflayer -b brainflayer.blf -i chunk.txt -m ${{ inputs.modo }} -u -v | tee found.txt
+          ./brainflayer -b brainflayer.blf -i rockyou.txt -k $OFF -N $CH -t ${{ inputs.tipo }} -v | tee found.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
