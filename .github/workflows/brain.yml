@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - name: compilar brainflayer
         run: |
+          set -o pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential libssl-dev libgmp-dev autoconf automake libtool pkg-config
           git clone --recursive https://github.com/ryancdotorg/brainflayer
@@ -43,6 +44,7 @@ jobs:
           name: blf
       - name: compilar y atacar
         run: |
+          set -o pipefail
           sudo apt-get update -qq
           sudo apt-get install -y -qq build-essential libssl-dev libgmp-dev autoconf automake libtool pkg-config
           git clone --recursive https://github.com/ryancdotorg/brainflayer bf
@@ -52,7 +54,7 @@ jobs:
           TOTAL=$(wc -l < rockyou.txt)
           CH=$(( TOTAL / 20 + 1 ))
           OFF=$(( ${{ inputs.desde }} + CH * ${{ matrix.shard }} ))
-          ./brainflayer -b brainflayer.blf -i rockyou.txt -k $OFF -N $CH -t ${{ inputs.tipo }} -v | tee found.txt
+          ./brainflayer -b ../brainflayer.blf -i rockyou.txt -k $OFF -N $CH -t ${{ inputs.tipo }} -v | tee found.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
